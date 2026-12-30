@@ -2,6 +2,7 @@ import preact from '@preact/preset-vite'
 import { defineConfig } from 'vite'
 import tailwindcss from '@tailwindcss/vite'
 import http from 'node:http'
+import { viteSingleFile } from 'vite-plugin-singlefile'
 
 // keep the connection open: the frame's server resets "Connection: close" requests
 const frame = {
@@ -11,7 +12,7 @@ const frame = {
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [preact(), tailwindcss()],
+  plugins: [preact(), tailwindcss(), viteSingleFile()],
   server: {
     proxy: {
       '/photos': frame,
@@ -21,4 +22,3 @@ export default defineConfig({
     },
   },
 })
-
