@@ -1,5 +1,37 @@
 import { processImage, SPECTRA6 } from "@aitjcize/epaper-image-convert";
 
+/* Why even dither?
+The frame is made with pixels and one pixel must be made of one of the 6 color codes the frame supports. Without dithering, every pixel decides alone which of the 6 it wants.
+With dithering, each pixel makes up for the mistakes of the ones before it.
+
+Take a flat grey patch, with 0 = black, 100 = white, and every pixel wanting 40.
+
+Without dithering: 40 is closer to black, so every pixel turns black.
+
+■ ■ ■ ■ ■        average 0 (wanted 40)
+
+With dithering: the leftover is passed to the next pixel.
+
+┌───────┬──────────────────┬─────────────┬────────────────────┐
+│ Pixel │ Wants + leftover │    Gets     │ Leftover passed on │
+├───────┼──────────────────┼─────────────┼────────────────────┤
+│ 1     │ 40               │ black (0)   │ +40                │
+├───────┼──────────────────┼─────────────┼────────────────────┤
+│ 2     │ 40 + 40 = 80     │ white (100) │ −20                │
+├───────┼──────────────────┼─────────────┼────────────────────┤
+│ 3     │ 40 − 20 = 20     │ black (0)   │ +20                │
+├───────┼──────────────────┼─────────────┼────────────────────┤
+│ 4     │ 40 + 20 = 60     │ white (100) │ −40                │
+├───────┼──────────────────┼─────────────┼────────────────────┤
+│ 5     │ 40 − 40 = 0      │ black (0)   │ 0                  │
+└───────┴──────────────────┴─────────────┴────────────────────┘
+
+■ □ ■ □ ■        average 40 (wanted 40)
+
+Every pixel is still pure black or white, but from a distance our eye blends them into the grey we wanted. Colours work the same way, just with 6 choices.
+
+*/
+
 // ink name -> colour code on the panel
 const CODES = { black: 0, white: 1, yellow: 2, red: 3, blue: 5, green: 6 };
 
