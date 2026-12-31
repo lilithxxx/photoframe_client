@@ -12,8 +12,8 @@ const CODE_BY_RGB = Object.fromEntries(
 );
 
 // image -> raw panel bytes, two pixels per byte, left pixel in the high half
-const toInkBytes = (image, width, height) => {
-	const { canvas } = processImage(image, { displayWidth: width, displayHeight: height });
+const toInkBytes = (image, width, height, scaleMode) => {
+	const { canvas } = processImage(image, { displayWidth: width, displayHeight: height, scaleMode });
 	const { data } = canvas.getContext("2d").getImageData(0, 0, width, height);
 	const codeAt = (i) => CODE_BY_RGB[`${data[i * 4]},${data[i * 4 + 1]},${data[i * 4 + 2]}`];
 
@@ -32,7 +32,14 @@ const toThumbBytes = async (image) => {
 
 	const ctx = canvas.getContext("2d");
 	ctx.imageSmoothingQuality = "high";
-	ctx.drawImage(image, 0, 0, 100, 60); // already cropped to 5:3
+
+	// whole image, centred on white (a 5:3 image fills it completely)
+	ctx.fillStyle = "white";
+	ctx.fillRect(0, 0, 100, 60);
+	const scale = Math.min(100 / image.width, 60 / image.height);
+	const width = Math.round(image.width * scale);
+	const height = Math.round(image.height * scale);
+	ctx.drawImage(image, (100 - width) / 2, (60 - height) / 2, width, height);
 
 	// lower the quality until it fits
 	let jpeg;
@@ -44,14 +51,18 @@ const toThumbBytes = async (image) => {
 	return new Blob([jpeg, new Uint8Array(3000 - jpeg.size)]);
 };
 
-// photo file -> its 5:3 part; position 0..1 slides along whichever side overflows
-export const cropToFrame = async (file, position) => {
-	// decode with <img>, the same way CropPicker shows the photo
+// decode with <img>, the same way CropPicker shows the photo
+const loadImage = async (file) => {
 	const image = new Image();
 	image.src = URL.createObjectURL(file);
 	await image.decode();
 	URL.revokeObjectURL(image.src);
+	return image;
+};
 
+// photo file -> its 5:3 part; position 0..1 slides along whichever side overflows
+export const cropToFrame = async (file, position) => {
+	const image = await loadImage(file);
 	const { naturalWidth, naturalHeight } = image;
 	const width = Math.round(Math.min(naturalWidth, (naturalHeight * 5) / 3));
 	const height = Math.round((width * 3) / 5);
@@ -66,7 +77,8 @@ export const cropToFrame = async (file, position) => {
 };
 
 // photo file -> 3,000 byte thumbnail followed by 192,000 byte photo
-export const convertPhoto = async (file, position) => {
-	const image = await cropToFrame(file, position);
-	return new Blob([await toThumbBytes(image), toInkBytes(image, 800, 480)]);
+// fit keeps the whole photo with white bars; position is then unused
+export const convertPhoto = async (file, position, fit) => {
+	const image = fit ? await loadImage(file) : await cropToFrame(file, position);
+	return new Blob([await toThumbBytes(image), toInkBytes(image, 800, 480, fit ? "fit" : "cover")]);
 };

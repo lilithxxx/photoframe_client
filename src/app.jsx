@@ -35,13 +35,13 @@ const App = () => {
 		e.currentTarget.value = "";
 	};
 
-	const addPhoto = async (position) => {
+	const addPhoto = async (position, fit) => {
 		const file = pending;
 		setPending(null);
 		setUploading(true);
 		setError("");
 		try {
-			const resp = await apiFetch("POST", "/photos", await convertPhoto(file, position));
+			const resp = await apiFetch("POST", "/photos", await convertPhoto(file, position, fit));
 			if (resp.ok) {
 				await fetchPhotos();
 			} else {
